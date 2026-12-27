@@ -3,7 +3,7 @@
   "name": "LeetCommit — Sync Tool for LeetCode & GitHub",
   "short_name": "LeetCommit",
   "version": "1.0.2",
-  "description": "Unofficial extension that detects your accepted coding submissions on LeetCode and commits your own code to GitHub with your permission.",
+  "description": "Unofficial tool to commit your accepted LeetCode solutions to your GitHub repo with your permission.",
   "icons": {
     "16": "assets/icon16.png",
     "32": "assets/icon32.png",

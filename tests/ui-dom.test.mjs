@@ -73,3 +73,20 @@ test("options.html contains every DOM id referenced by options.js and valid loca
     assert.ok(existsSync(target), `Missing local reference "${ref}" in options.html`);
   }
 });
+
+test("manifest.json satisfies Edge Add-ons and Chrome Web Store field length limits", () => {
+  const manifest = JSON.parse(readFileSync(resolve(extRoot, "manifest.json"), "utf8"));
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.name.length <= 45, `name too long: ${manifest.name.length}`);
+  assert.ok(
+    manifest.short_name.length <= 12,
+    `short_name too long: ${manifest.short_name.length}`
+  );
+  assert.ok(
+    manifest.description.length <= 132,
+    `description too long: ${manifest.description.length}`
+  );
+  for (const iconPath of Object.values(manifest.icons)) {
+    assert.ok(existsSync(resolve(extRoot, iconPath)), `Missing icon: ${iconPath}`);
+  }
+});
