@@ -2,7 +2,7 @@
 
 **Effective Date:** December 27, 2026
 
-LeetCommit is an open-source, unofficial browser extension that syncs your own accepted coding solutions to your chosen GitHub repository with your explicit permission.
+LeetCommit is an open-source browser extension that syncs your own accepted coding solutions to your chosen GitHub repository with your explicit permission.
 
 ## 1. Data Accessed & Processed
 

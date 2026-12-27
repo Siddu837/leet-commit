@@ -1,6 +1,6 @@
 # LeetCommit — Sync Tool for LeetCode & GitHub
 
-An **unofficial, open-source Manifest V3 Chrome & Edge extension** that detects your accepted coding submissions on LeetCode and commits your own solution code + metadata summary to your chosen GitHub repository—only with your explicit permission.
+An **open-source Manifest V3 Chrome & Edge extension** that detects your accepted coding submissions on LeetCode and commits your own solution code + metadata summary to your chosen GitHub repository—only with your explicit permission.
 
 > **Disclaimer:** LeetCommit is an independent open-source project and is **not** affiliated with, endorsed by, or sponsored by LeetCode or GitHub.
 

@@ -1,6 +1,6 @@
 {
   "name": "leetcommit-extension",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "description": "Manifest V3 Chrome Extension that syncs accepted LeetCode submissions to GitHub with user permission.",
