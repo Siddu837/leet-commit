@@ -20,40 +20,11 @@ An **unofficial, open-source Manifest V3 Chrome & Edge extension** that detects 
 
 ---
 
-## How It Works (Architecture)
+## How It Works
 
-```text
-+-------------------------------------------------------------------------+
-| Browser Tab (leetcode.com / leetcode.cn)                                |
-|                                                                         |
-|  [1] interceptor.js (world: MAIN, document_start)                       |
-|      - Hooks window.fetch & XMLHttpRequest (skips /accounts/* routes)   |
-|      - Distinguishes real /submit/ + numeric /check/ or fresh GraphQL   |
-|        submissionDetails from /interpret_solution/ (Run) & old history  |
-|                            | window.postMessage                         |
-|                            v                                            |
-|  [2] bridge.js (world: ISOLATED)                                        |
-|      - Pins origin to window.location.origin (never trusts MAIN origin) |
-|      - Re-verifies authoritative submissionDetails (statusCode === 10)  |
-|        and question metadata (ID, title, difficulty, tags — NO content) |
-|      - Renders clickable Shadow DOM status/permission card              |
-+------------------------------------+------------------------------------+
-                                     | chrome.runtime.sendMessage
-                                     v
-+-------------------------------------------------------------------------+
-| Extension Background (Manifest V3 Service Worker)                       |
-|                                                                         |
-|  [3] message-guard.js  -> Enforces sender privilege separation          |
-|  [4] sync-engine.js    -> Checks permission mode (auto / ask / paused), |
-|                           caches pending submissions, updates history   |
-|  [5] github.js         -> Validates repo coords, checks unchanged files,|
-|                           commits atomically via GitHub Git Data API    |
-+-------------------------------------------------------------------------+
-```
-
-1. **Detection (`MAIN` + `ISOLATED`)**: When you click **Submit** and LeetCode returns `Accepted`, `interceptor.js` notifies `bridge.js` over `window.postMessage`. `bridge.js` independently verifies the submission directly against LeetCode's `/graphql` endpoint (`statusCode === 10`) so forged page messages cannot trigger commits.
-2. **Permission Gate (`SyncEngine`)**: Depending on your selected mode (`Ask` or `Auto`), the service worker either stages the submission for your approval or pushes immediately.
-3. **Atomic GitHub Sync (`GitHubClient`)**: Checks whether identical code already exists, bootstraps empty repositories via the Contents API if needed (`409` fallback), and creates blobs, tree, commit, and ref update via the Git Data API.
+1. **Solve & Submit on LeetCode**: Write and submit your solution as usual. LeetCommit only triggers when a formal **Submit** passes with **Accepted** (sample `Run` tests and failed attempts are ignored).
+2. **Grant Permission**: In **Ask before every commit** mode, approve from the in-page toast or extension dashboard; in **Auto-commit on Accepted** mode, syncing runs automatically.
+3. **Commit to GitHub**: Your solution code and metadata `README.md` are committed to your selected repository, branch, and folder layout.
 
 ---
 
@@ -96,13 +67,13 @@ An **unofficial, open-source Manifest V3 Chrome & Edge extension** that detects 
 
 ## Security, Privacy & Legal Safeguards
 
-### Security Architecture
+### Security Safeguards
 - **No Remote Code / No External Servers**: All code runs locally inside your browser; zero telemetry, zero third-party analytics, and zero backend servers receive your GitHub token or code.
-- **Token Storage & Scope Minimization**: Credentials stay in `chrome.storage.local` (never written to page `localStorage` and never sent to content scripts). Fine-grained single-repo PATs and `public_repo` defaults minimize blast radius.
-- **Privilege Separation ([message-guard.js](extension/src/background/message-guard.js))**: Content scripts running on LeetCode tabs are strictly restricted to submission/toast events and cannot invoke privileged actions (`CONNECT_WITH_PAT`, `CREATE_REPO`, `UPDATE_PREFERENCES`, `DISCONNECT_GITHUB`, `CLEAR_HISTORY`).
-- **Authoritative Server Verification**: `bridge.js` pins `origin` to `window.location.origin` (rejecting spoofed `postMessage` origins) and verifies `statusCode === 10` directly with LeetCode's API before queuing a commit.
-- **Input & URL Sanitization**: Rejects `..` path traversal, validates GitHub owner/repo/branch identifiers (`validateRepoCoordinates`), and enforces `https:` allowlists on external links (`isSafeHttpsUrl` / `toSafeHttpsUrl`).
-- **Auth Route Exclusion**: Content scripts exit immediately on `/accounts/*` routes.
+- **Token Storage & Scope Minimization**: Credentials stay in `chrome.storage.local` (never written to page `localStorage`). Fine-grained single-repo PATs and `public_repo` defaults minimize access scope.
+- **Strict Permission Boundaries**: Content scripts running on LeetCode tabs cannot access stored GitHub tokens or invoke account/settings actions.
+- **Authoritative Verification**: Accepted submissions are verified directly against LeetCode before committing, preventing spoofed page events.
+- **Input & URL Sanitization**: Rejects `..` path traversal, validates repository/branch names, and enforces `https:` allowlists on external links.
+- **Auth Route Exclusion**: Does not run on `/accounts/*` login/signup pages.
 
 > **User Security Note:** Like all browser extensions without an external OAuth backend, `chrome.storage.local` stores your token inside your local OS browser profile. Always use a **Fine-Grained PAT scoped to a single repository** with an expiration date, and revoke it immediately on GitHub if your device is compromised.
 
