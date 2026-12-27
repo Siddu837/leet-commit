@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LeetCommit — Sync Tool for LeetCode &amp; GitHub</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="workbench">
+      <header class="topbar">
+        <div class="brand">
+          <img src="../../assets/icon32.png" alt="LeetCommit" class="brand-icon" />
+          <div class="brand-copy">
+            <h1>LeetCommit</h1>
+            <p class="tagline">Unofficial Git sync workbench</p>
+          </div>
+        </div>
+        <span id="status-pill" class="status-badge status-neutral">Checking</span>
+      </header>
+
+      <div id="alert-banner" class="alert hidden" role="alert"></div>
+
+      <!-- Staged submission waiting for connection or user commit permission -->
+      <section id="pending-section" class="panel panel-staged hidden">
+        <div class="panel-head">
+          <div class="staged-title">
+            <svg class="icon icon-amber" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v3.5M8 11v3.5" />
+            </svg>
+            <h2>Staged Accepted Solution</h2>
+          </div>
+          <span class="mono-chip">Ready</span>
+        </div>
+        <p id="pending-summary" class="staged-meta"></p>
+        <div class="diff-path">
+          <span class="diff-plus">+</span>
+          <code id="pending-path" class="mono-path"></code>
+        </div>
+        <div id="pending-actions" class="btn-row">
+          <button id="btn-commit-pending" class="btn btn-primary" type="button">
+            Commit Now
+          </button>
+          <button id="btn-commit-auto" class="btn btn-secondary" type="button">
+            Commit &amp; Auto-Sync
+          </button>
+          <button id="btn-dismiss-pending" class="btn btn-ghost" type="button">
+            Skip
+          </button>
+        </div>
+        <p id="pending-connect-hint" class="hint hidden">
+          Connect your GitHub account and choose a repository below to commit this solution.
+        </p>
+      </section>
+
+      <!-- Solved mastery dashboard by difficulty -->
+      <section id="dashboard-section" class="panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Solved Mastery</h2>
+            <span id="dashboard-source" class="hint dashboard-source"></span>
+          </div>
+          <button id="btn-refresh-stats" class="btn btn-ghost btn-sm" type="button" title="Refresh LeetCode stats">
+            Refresh
+          </button>
+        </div>
+
+        <div class="mastery-bar" aria-hidden="true">
+          <span id="bar-easy" class="bar-seg bar-easy"></span>
+          <span id="bar-medium" class="bar-seg bar-medium"></span>
+          <span id="bar-hard" class="bar-seg bar-hard"></span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-cell">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">Total</span>
+          </div>
+          <div class="stat-cell stat-easy">
+            <span class="stat-value" id="stat-easy">0</span>
+            <span class="stat-label">Easy</span>
+          </div>
+          <div class="stat-cell stat-medium">
+            <span class="stat-value" id="stat-medium">0</span>
+            <span class="stat-label">Medium</span>
+          </div>
+          <div class="stat-cell stat-hard">
+            <span class="stat-value" id="stat-hard">0</span>
+            <span class="stat-label">Hard</span>
+          </div>
+        </div>
+        <p id="dashboard-synced-summary" class="hint"></p>
+      </section>
+
+      <!-- Disconnected state: Connect GitHub -->
+      <section id="connect-section" class="panel hidden">
+        <div class="panel-head">
+          <h2>Connect GitHub Account</h2>
+        </div>
+        <p class="muted">
+          Authorize LeetCommit to push accepted LeetCode solutions to your chosen repository.
+        </p>
+
+        <div class="segmented" role="tablist">
+          <button
+            id="tab-pat"
+            class="seg-btn active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
+            Access Token
+          </button>
+          <button
+            id="tab-device"
+            class="seg-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
+            OAuth Device Flow
+          </button>
+        </div>
+
+        <div id="panel-pat" class="tab-panel">
+          <div class="inset-box">
+            <p class="step-text">
+              Use a single-repo <strong>Fine-Grained Token</strong> (recommended) or a scoped classic token.
+            </p>
+            <div class="btn-row">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/settings/personal-access-tokens/new"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Fine-Grained (Recommended)
+              </a>
+              <a
+                class="btn btn-ghost btn-sm"
+                href="https://github.com/settings/tokens/new?scopes=public_repo&description=LeetCommit%20(Public%20Repos)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Public Only
+              </a>
+              <a
+                class="btn btn-ghost btn-sm"
+                href="https://github.com/settings/tokens/new?scopes=repo&description=LeetCommit%20(Private%20%26%20Public)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Private + Public
+              </a>
+            </div>
+          </div>
+
+          <label class="field-label" for="pat-input">Personal Access Token</label>
+          <div class="input-group">
+            <input
+              id="pat-input"
+              type="password"
+              placeholder="ghp_... or github_pat_..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btn-toggle-pat" class="btn btn-ghost btn-sm" type="button">
+              Show
+            </button>
+          </div>
+          <button id="btn-connect-pat" class="btn btn-primary btn-full" type="button">
+            Connect GitHub Account
+          </button>
+
+          <details class="guide-box">
+            <summary>Step-by-step GitHub authorization guide</summary>
+            <ol class="guide-list">
+              <li>
+                <strong>Classic Token (easiest):</strong> Click <em>Create Classic Token</em> above
+                (pre-selects <code>repo</code>). Set an expiry, click <strong>Generate token</strong>,
+                copy the <code>ghp_...</code> token, and paste it above.
+              </li>
+              <li>
+                <strong>Fine-Grained Token:</strong> Click <em>Fine-Grained Token</em>, choose your
+                target repository under <em>Repository access</em>, set
+                <strong>Contents</strong> to <strong>Read and write</strong>, generate, and paste.
+              </li>
+              <li>
+                <strong>After connecting:</strong> Select a repository, click <strong>Save Target</strong>,
+                and pick <strong>Auto-commit</strong> or <strong>Ask before commit</strong>.
+              </li>
+            </ol>
+          </details>
+        </div>
+
+        <div id="panel-device" class="tab-panel hidden">
+          <div id="device-start-box">
+            <p class="step-text">
+              Create a GitHub OAuth App with <strong>Enable Device Flow</strong> checked and enter
+              its public Client ID (no secret required).
+            </p>
+            <label class="field-label" for="oauth-client-id">GitHub OAuth Client ID</label>
+            <input
+              id="oauth-client-id"
+              type="text"
+              placeholder="Ov23li..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <label class="checkbox-row">
+              <input id="device-private-scope" type="checkbox" />
+              <span>Include private repositories (<code>repo</code> scope; leave unchecked for public only)</span>
+            </label>
+            <div class="btn-row stack-top">
+              <button id="btn-start-device" class="btn btn-primary btn-full" type="button">
+                Authorize with GitHub
+              </button>
+            </div>
+            <details class="guide-box">
+              <summary>How to create a GitHub OAuth Client ID</summary>
+              <ol class="guide-list">
+                <li>Open GitHub <strong>Settings -> Developer settings -> OAuth Apps -> New OAuth App</strong>.</li>
+                <li>Set any URL (e.g. <code>https://github.com</code>), check <strong>Enable Device Flow</strong>, and register.</li>
+                <li>Copy the <strong>Client ID</strong> above and click <strong>Authorize with GitHub</strong>.</li>
+              </ol>
+            </details>
+          </div>
+
+          <div id="device-waiting-box" class="hidden">
+            <p class="step-text">Enter this verification code on GitHub:</p>
+            <div class="code-box">
+              <span id="device-user-code" class="user-code">----</span>
+              <button id="btn-copy-code" class="btn btn-secondary btn-sm" type="button">
+                Copy
+              </button>
+            </div>
+            <div class="btn-row">
+              <a
+                id="device-verify-link"
+                class="btn btn-primary btn-sm"
+                href="https://github.com/login/device"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open GitHub Verification
+              </a>
+              <button id="btn-cancel-device" class="btn btn-ghost btn-sm" type="button">
+                Cancel
+              </button>
+            </div>
+            <p class="hint">Waiting for authorization...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Connected workspace -->
+      <section id="connected-section" class="workspace-stack hidden">
+        <div class="panel profile-panel">
+          <div class="profile-row">
+            <div class="profile-info">
+              <img id="user-avatar" class="avatar" src="" alt="GitHub avatar" />
+              <div class="profile-text">
+                <div class="profile-name">
+                  <strong id="user-name">User</strong>
+                  <span id="auth-badge" class="mono-chip">PAT</span>
+                </div>
+                <a
+                  id="user-link"
+                  class="link mono-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  @username
+                </a>
+              </div>
+            </div>
+            <button id="btn-disconnect" class="btn btn-ghost btn-sm" type="button">
+              Disconnect
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Target Repository</h2>
+            <div class="btn-row">
+              <button id="btn-refresh-repos" class="btn btn-ghost btn-sm" type="button">
+                Refresh
+              </button>
+              <button id="btn-toggle-new-repo" class="btn btn-secondary btn-sm" type="button">
+                + New Repo
+              </button>
+            </div>
+          </div>
+
+          <div id="new-repo-form" class="inset-box hidden">
+            <label class="field-label" for="new-repo-name">New Repository Name</label>
+            <input
+              id="new-repo-name"
+              type="text"
+              placeholder="leetcode-solutions"
+              autocomplete="off"
+            />
+            <label class="checkbox-row">
+              <input id="new-repo-private" type="checkbox" />
+              <span>Private repository</span>
+            </label>
+            <div class="btn-row stack-top">
+              <button id="btn-create-repo" class="btn btn-primary btn-sm" type="button">
+                Create &amp; Select
+              </button>
+              <button id="btn-cancel-new-repo" class="btn btn-ghost btn-sm" type="button">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <div class="repo-grid">
+            <div>
+              <label class="field-label" for="repo-select">Repository</label>
+              <select id="repo-select">
+                <option value="">Select a repository...</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="branch-input">Branch</label>
+              <input id="branch-input" type="text" value="main" placeholder="main" />
+            </div>
+          </div>
+          <div class="panel-footer">
+            <span id="repo-status-hint" class="hint mono-hint"></span>
+            <button id="btn-save-repo" class="btn btn-secondary btn-sm" type="button">
+              Save Target
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Commit Permission &amp; Path</h2>
+          </div>
+
+          <div class="radio-stack" role="radiogroup" aria-label="Commit permission mode">
+            <label class="radio-row">
+              <input type="radio" name="commitMode" value="auto" />
+              <div>
+                <strong>Auto-commit on Accepted</strong>
+                <span>Automatically pushes whenever LeetCode accepts a solution.</span>
+              </div>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="commitMode" value="ask" />
+              <div>
+                <strong>Ask before every commit</strong>
+                <span>Shows an approval toast on LeetCode before pushing.</span>
+              </div>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="commitMode" value="disabled" />
+              <div>
+                <strong>Pause syncing</strong>
+                <span>Temporarily stops capturing or committing submissions.</span>
+              </div>
+            </label>
+          </div>
+
+          <label class="field-label" for="folder-strategy">Folder Structure</label>
+          <select id="folder-strategy">
+            <option value="problem-folder">Problem Folder (0001-two-sum/two-sum.cpp)</option>
+            <option value="difficulty-folder">Difficulty / Problem (Easy/0001-two-sum/...)</option>
+            <option value="language-folder">Language / Problem (cpp/0001-two-sum/...)</option>
+            <option value="flat">Flat Root File (0001-two-sum.cpp)</option>
+            <option value="custom">Custom Folder / Path Structure</option>
+          </select>
+
+          <div id="custom-path-box" class="inset-box stack-top hidden">
+            <label class="field-label" for="custom-folder-input">
+              Custom Folder Path (optional)
+            </label>
+            <input
+              id="custom-folder-input"
+              type="text"
+              placeholder="e.g. solutions/{difficulty} or dsa/java"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <label class="field-label" for="custom-file-input">
+              Custom File Name (optional)
+            </label>
+            <input
+              id="custom-file-input"
+              type="text"
+              placeholder="e.g. {paddedId}-{slug}.{ext} or two-for-sum.java"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="hint">
+              Tokens: <code>{id}</code>, <code>{paddedId}</code>, <code>{slug}</code>,
+              <code>{difficulty}</code>, <code>{lang}</code>, <code>{topic}</code>,
+              <code>{ext}</code>
+            </p>
+            <div class="panel-footer">
+              <span id="custom-save-hint" class="hint">Synced automatically</span>
+              <button id="btn-save-custom-path" class="btn btn-secondary btn-sm" type="button">
+                Save Path
+              </button>
+            </div>
+          </div>
+
+          <div class="diff-path stack-top">
+            <span class="diff-arrow">-></span>
+            <code id="folder-preview" class="mono-path"></code>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="include-readme" type="checkbox" />
+            <span>Include solution README.md (link, difficulty, tags, runtime/memory)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="skip-unchanged" type="checkbox" />
+            <span>Skip commit if code is unchanged</span>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Commit Ledger</h2>
+            <div class="btn-row">
+              <button id="btn-scan-tab" class="btn btn-secondary btn-sm" type="button">
+                Sync Current Tab
+              </button>
+              <a id="open-options-link" class="link small" href="#">All History</a>
+            </div>
+          </div>
+          <ul id="history-list" class="commit-rail"></ul>
+          <p id="history-empty" class="hint">
+            No commits yet. Submit an Accepted solution on LeetCode or click Sync Current Tab.
+          </p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <button id="btn-test-connection" class="btn btn-ghost btn-sm" type="button">
+          Test Connection
+        </button>
+        <button id="btn-open-options" class="btn btn-ghost btn-sm" type="button">
+          Advanced Settings
+        </button>
+      </footer>
+      <p class="hint" style="text-align:center;margin-top:0;">
+        Unofficial open-source tool. Not affiliated with LeetCode or GitHub.
+      </p>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

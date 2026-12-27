@@ -1,0 +1,11 @@
+{
+  "name": "leetcommit-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Manifest V3 Chrome Extension that syncs accepted LeetCode submissions to GitHub with user permission.",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

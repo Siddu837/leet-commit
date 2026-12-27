@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LeetCommit Settings &amp; Sync History</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <div class="brand">
+          <img src="../../assets/icon48.png" alt="LeetCommit" class="logo" />
+          <div>
+            <h1>LeetCommit Settings &amp; History</h1>
+            <p class="subtitle">
+              Configure GitHub permissions, commit formatting, and review synced LeetCode solutions.
+            </p>
+          </div>
+        </div>
+        <div id="connection-chip" class="chip">Checking...</div>
+      </header>
+
+      <div id="status-banner" class="banner hidden" role="status"></div>
+
+      <section class="card">
+        <div class="history-header">
+          <div>
+            <h2>Solved Mastery</h2>
+            <p id="opt-stats-subtitle" class="muted">Unique problems solved by difficulty</p>
+          </div>
+        </div>
+        <div class="mastery-bar" aria-hidden="true">
+          <span id="opt-bar-easy" class="bar-seg bar-easy"></span>
+          <span id="opt-bar-medium" class="bar-seg bar-medium"></span>
+          <span id="opt-bar-hard" class="bar-seg bar-hard"></span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span class="stat-value" id="opt-stat-total">0</span>
+            <span class="stat-label">Total Solved</span>
+          </div>
+          <div class="stat-tile stat-easy">
+            <span class="stat-value" id="opt-stat-easy">0</span>
+            <span class="stat-label">Easy</span>
+          </div>
+          <div class="stat-tile stat-medium">
+            <span class="stat-value" id="opt-stat-medium">0</span>
+            <span class="stat-label">Medium</span>
+          </div>
+          <div class="stat-tile stat-hard">
+            <span class="stat-value" id="opt-stat-hard">0</span>
+            <span class="stat-label">Hard</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <h2>Commit Message Template</h2>
+          <p class="muted">
+            Tokens: <code>{id}</code>, <code>{paddedId}</code>, <code>{title}</code>,
+            <code>{slug}</code>, <code>{difficulty}</code>, <code>{lang}</code>,
+            <code>{langSlug}</code>, <code>{runtime}</code>, <code>{memory}</code>
+          </p>
+          <label for="commit-template">Template</label>
+          <input
+            id="commit-template"
+            type="text"
+            placeholder="feat({slug}): solve {id}. {title} [{lang}]"
+          />
+          <div class="preview-box">
+            <span class="preview-label">Live preview:</span>
+            <code id="commit-preview"></code>
+          </div>
+          <div class="actions">
+            <button id="btn-save-template" class="btn btn-primary" type="button">
+              Save Template
+            </button>
+            <button id="btn-reset-template" class="btn btn-ghost" type="button">
+              Reset Default
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Sync &amp; Permission Summary</h2>
+          <dl class="meta-list">
+            <div>
+              <dt>GitHub Account</dt>
+              <dd id="summary-user">Not connected</dd>
+            </div>
+            <div>
+              <dt>Target Repository</dt>
+              <dd id="summary-repo">Not selected</dd>
+            </div>
+            <div>
+              <dt>Permission Mode</dt>
+              <dd id="summary-mode">—</dd>
+            </div>
+            <div>
+              <dt>Folder Organization</dt>
+              <dd id="summary-folder">—</dd>
+            </div>
+          </dl>
+          <p class="muted small">
+            To change connected account or target repo, open the LeetCommit extension icon in your Chrome toolbar.
+          </p>
+        </div>
+      </section>
+
+      <section class="card history-card">
+        <div class="history-header">
+          <div>
+            <h2>Submission Sync History</h2>
+            <p id="history-count" class="muted">0 entries</p>
+          </div>
+          <div class="filters">
+            <input
+              id="history-search"
+              type="search"
+              placeholder="Search problem or language..."
+            />
+            <select id="history-filter">
+              <option value="ALL">All Statuses</option>
+              <option value="COMMITTED">Committed</option>
+              <option value="UNCHANGED">Unchanged</option>
+              <option value="ERROR">Errors</option>
+            </select>
+            <button id="btn-clear-history" class="btn btn-danger" type="button">
+              Clear History
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Problem</th>
+                <th>Difficulty</th>
+                <th>Language</th>
+                <th>Repository Path</th>
+                <th>Status</th>
+                <th>When</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <p id="table-empty" class="empty-state hidden">
+            No matching sync records found.
+          </p>
+        </div>
+      </section>
+
+      <footer class="muted small">
+        Unofficial open-source tool. Not affiliated with, endorsed by, or sponsored by LeetCode or GitHub.
+      </footer>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
